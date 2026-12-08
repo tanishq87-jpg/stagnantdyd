@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project Monsoon Shield - Flood Risk Simulator</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,sans-serif;margin:0;background:#f3f4fb;color:#1a1a1a;line-height:1.4}
+header{background:#1e3a8a;color:#fff;padding:16px 20px}header h1{margin:0;font-size:1.4rem}header p{margin:4px 0 0;font-size:.9rem;opacity:.9}
+main{max-width:880px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.note{font-size:.85rem;background:#fff8e1;border-left:4px solid #f0b400;padding:8px 12px;border-radius:4px}
+.banner{background:#7c2d12;color:#fff;border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:.92rem}
+label{display:block;margin:10px 0 4px;font-size:.9rem}
+input{width:100%;padding:6px;font-size:.95rem;border:1px solid #cbd5e1;border-radius:4px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1 1 200px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{border-bottom:1px solid #eee;padding:6px;text-align:left}
+.result{font-size:1.2rem;font-weight:700;padding:10px;border-radius:6px;text-align:center;margin-top:12px}
+.low{background:#dcfce7;color:#166534}.med{background:#fef3c7;color:#92400e}.high{background:#fee2e2;color:#991b1b}
+</style>
+</head>
+<body>
+<header>
+<h1>Flood Risk Simulator</h1>
+<p>Project Monsoon Shield - estimates how deep water could stand on a street after rain (sample inputs)</p>
+</header>
+<main>
+<div class="banner"><strong>SIMULATED.</strong> Sample inputs and a simple water balance. The result is a teaching estimate, not a forecast or an official flood level.</div>
+
+<div class="card">
+<div class="row">
+<div><label for="rain">Rain in the period (mm, sample)</label><input id="rain" type="number" min="0" step="5" value="50" oninput="calc()"></div>
+<div><label for="hrs">Duration of rain (hours, sample)</label><input id="hrs" type="number" min="0.5" step="0.5" value="3" oninput="calc()"></div>
+<div><label for="area">Area draining onto the street (m², sample)</label><input id="area" type="number" min="1" step="100" value="5000" oninput="calc()"></div>
+<div><label for="coef">Runoff share (0 to 1, sample)</label><input id="coef" type="number" min="0" max="1" step="0.05" value="0.7" oninput="calc()"></div>
+</div>
+<div class="row">
+<div><label for="cap">Drain capacity (m³ per hour, sample)</label><input id="cap" type="number" min="0" step="5" value="40" oninput="calc()"></div>
+<div><label for="street">Street area that can hold water (m², sample)</label><input id="street" type="number" min="1" step="100" value="2000" oninput="calc()"></div>
+</div>
+<div id="res" class="result" aria-live="polite"></div>
+</div>
+
+<div class="card">
+<h3>Working (sample)</h3>
+<table><tbody id="work"></tbody></table>
+<p class="note">Water depth is the extra water left after the drain takes its share, spread over the street area. Real flooding depends on slope, blockages, soil and many other things.</p>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+function n(id) { return Math.max(0, parseFloat($(id).value) || 0); }
+function calc() {
+  const rainM = n('rain') / 1000, hrs = n('hrs'), area = n('area'), coef = Math.min(1, n('coef'));
+  const cap = n('cap'), street = n('street');
+  const runoff = rainM * area * coef;          // m³ of water reaching the street
+  const drained = cap * hrs;                    // m³ the drain takes away
+  const excess = Math.max(0, runoff - drained);
+  const depthCm = street > 0 ? excess / street * 100 : 0;
+  let cls = 'low', label = 'Low (simulated)';
+  if (depthCm >= 15) { cls = 'high'; label = 'High (simulated)'; }
+  else if (depthCm >= 5) { cls = 'med'; label = 'Medium (simulated)'; }
+  $('res').className = 'result ' + cls;
+  $('res').textContent = label + ': about ' + depthCm.toFixed(1) + ' cm of water could stand (sample)';
+  $('work').innerHTML =
+    '<tr><td>Water reaching the street (m³)</td><td>' + runoff.toFixed(1) + '</td></tr>' +
+    '<tr><td>Water taken by the drain (m³)</td><td>' + drained.toFixed(1) + '</td></tr>' +
+    '<tr><td>Extra water left on the street (m³)</td><td>' + excess.toFixed(1) + '</td></tr>' +
+    '<tr><td>Depth spread over the street (cm)</td><td>' + depthCm.toFixed(1) + '</td></tr>';
+}
+calc();
+</script>
+</body>
+</html>
